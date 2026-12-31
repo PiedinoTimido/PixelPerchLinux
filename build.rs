@@ -1,5 +1,6 @@
 // Embeds res/app.rc (Windows manifest: per-monitor DPI v2, long paths; the
 // app icon).
+#[cfg(target_os = "windows")]
 fn main() {
     pack_languages();
     pack_changelog();
@@ -17,8 +18,12 @@ fn main() {
         .expect("failed to compile res/app.rc");
 }
 
+#[cfg(not(target_os = "windows"))]
+fn main() {}
+
 /// The resources with another manifest. The Store's package gives the app its
 /// identity, so its manifest names no other package; ARM's names its processor.
+#[cfg(target_os = "windows")]
 fn other_resources(store: bool, arm: bool) -> std::path::PathBuf {
     let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
     let here = std::env::current_dir().expect("the project's folder");
@@ -37,6 +42,7 @@ fn other_resources(store: bool, arm: bool) -> std::path::PathBuf {
 }
 
 /// The notes of every version, which Settings shows (src/settings/notes.rs).
+#[cfg(target_os = "windows")]
 fn pack_changelog() {
     println!("cargo:rerun-if-changed=CHANGELOG.md");
     let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
@@ -46,6 +52,7 @@ fn pack_changelog() {
 
 /// Packs the translations with Windows' own compression; src/i18n/pack.rs
 /// unpacks them.
+#[cfg(target_os = "windows")]
 fn pack_languages() {
     let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
     println!("cargo:rerun-if-changed=src/i18n/lang");
@@ -58,6 +65,7 @@ fn pack_languages() {
     }
 }
 
+#[cfg(target_os = "windows")]
 #[link(name = "cabinet", kind = "raw-dylib")]
 unsafe extern "system" {
     fn CreateCompressor(algorithm: u32, allocation: *const std::ffi::c_void, handle: *mut isize) -> i32;
@@ -65,6 +73,7 @@ unsafe extern "system" {
     fn CloseCompressor(handle: isize) -> i32;
 }
 
+#[cfg(target_os = "windows")]
 fn pack(data: &[u8]) -> Vec<u8> {
     const LZMS: u32 = 5;
     let (mut handle, mut size) = (0isize, 0usize);
